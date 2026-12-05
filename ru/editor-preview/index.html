@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex,nofollow">
+<title>Game Archive · редактор</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#ecf1f8;background:#0d121b;color-scheme:dark;--line:#2b384b;--surface:#151e2b;--muted:#aab8c8;--gold:#f1c780}
+*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button,a,input,select,textarea{outline-offset:3px}button:focus-visible,a:focus-visible{outline:2px solid var(--gold)}
+header,main{width:min(1250px,100% - 36px);margin:auto}header{padding:28px 0 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font:650 clamp(30px,5vw,46px) Georgia,serif;letter-spacing:-.03em}h2{font-size:21px}h3{font-size:16px}.subtle{color:var(--muted);font-size:13px;line-height:1.5}header .subtle{margin-top:6px}
+button{border:1px solid var(--line);border-radius:8px;background:#1c2a3d;color:inherit;padding:10px 13px;min-height:42px;cursor:pointer}button:hover{border-color:var(--gold)}button:disabled{opacity:.45;cursor:default}.primary{background:var(--gold);color:#231a0d;border-color:transparent;font-weight:700}.mutedBtn{background:none}.danger{color:#ffb1af}.tools{display:flex;gap:8px;flex-wrap:wrap}.layout{display:grid;grid-template-columns:minmax(240px,.75fr) minmax(0,1.6fr);gap:18px;align-items:start}.panel{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:19px;min-width:0}.stack{display:grid;gap:12px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+label{display:grid;gap:6px;font-size:14px;color:#d6e1ee;font-weight:600}input,select,textarea{width:100%;min-height:42px;padding:9px 11px;border:1px solid #34455b;border-radius:7px;background:#0e1723;color:#f2f5fa}textarea{resize:vertical;line-height:1.55}small{color:var(--muted);font-weight:400}
+select{appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M2 3l4 4 4-4' fill='none' stroke='%23d6e1ee' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px 10px}
+@media(forced-colors:active){select{appearance:auto;padding-right:11px;background-image:none}}
+.candidates,.snapshots{display:grid;gap:7px}.list{display:flex;flex-direction:column;gap:7px;max-height:660px;overflow:auto;padding-right:3px}.list button,.candidates button,.snapshots button{text-align:left;min-width:0;overflow-wrap:anywhere}.record{flex:none;display:grid;gap:3px}.record[aria-current=true]{border-color:var(--gold);background:#2a3242}.record span:last-child,.candidate-meta{font-size:12px;color:var(--muted)}.candidates article{padding:8px;background:#101928;border:1px solid var(--line);border-radius:8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px}.candidates .candidate-copy{min-width:0;display:grid;gap:6px;overflow-wrap:anywhere}.candidates img{width:45px;height:58px;object-fit:cover;border-radius:5px}.candidates a,#igdbLink{color:var(--gold);font-size:13px}.candidate-meta:empty{display:none}
+.igdb-search{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
+.binding-card{display:flex;align-items:flex-start;gap:14px}.binding-card .stack{flex:1;min-width:0}.binding-card a{overflow-wrap:anywhere;align-self:start}.binding-card figure{flex:0 0 auto;margin:0;width:clamp(72px,23vw,124px)}.binding-card img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}.binding-card figcaption{margin-top:5px;text-align:center}
+.cover-trigger{display:block;min-height:0;padding:0;border:0;border-radius:6px;background:transparent;cursor:zoom-in}
+.candidates .cover-trigger{align-self:start}.cover-trigger img{display:block}.binding-card .cover-trigger{width:100%}
+.cover-trigger:hover img{outline:1px solid var(--gold);outline-offset:-1px}
+#coverDialog{padding:0;max-width:calc(100% - 24px);max-height:calc(100% - 24px);border:1px solid var(--line);border-radius:13px;background:var(--surface);color:inherit}
+#coverDialog::backdrop{background:rgb(4 8 14 / .86)}
+.cover-dialog-panel{display:grid;gap:12px;padding:12px;width:min(620px,calc(100vw - 28px))}
+.cover-dialog-tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#coverDialogTitle{font-size:16px;overflow-wrap:anywhere}
+#coverDialogImage{display:block;width:100%;height:auto;max-height:calc(100vh - 104px);max-height:calc(100dvh - 104px);object-fit:contain}
+#message{min-height:28px;margin:0 0 12px;color:#acd9c0;font-size:14px}#message[data-error=true]{color:#ffb4ae}.divider{border-top:1px solid var(--line);padding-top:14px}.preview-card{padding:12px;border:1px solid var(--line);border-radius:8px;display:grid;gap:6px}.preview-card p{white-space:pre-wrap;overflow-wrap:anywhere}.preview-list{display:grid;gap:8px;max-height:360px;overflow:auto}.badge{font-size:12px;color:var(--gold)}.empty{padding:11px 0}.form-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}main{padding-bottom:36px}[hidden]{display:none!important}
+@media(max-width:700px){header,main{width:calc(100% - 24px)}header{padding-top:16px}.layout{grid-template-columns:1fr}.panel{padding:14px}.list{max-height:270px}input,textarea,select{font-size:16px}}
+</style>
+</head>
+<body>
+  <style>
+  [hidden]{display:none!important}
+  #editor-login main{padding-block:24px}
+  #editor-auth-state{min-height:1.5em}
+  #editor-content .catalog-home,#editor-login a{color:var(--gold)}
+  </style>
+  <div id="editor-login">
+    <header><div><h1>Редактор каталога</h1></div><a href="/games/ru/catalog/">К каталогу</a></header>
+    <main>
+      <section class="panel stack">
+        <p>Войди через Google, чтобы открыть рабочий каталог.</p>
+        <div><button id="editor-sign-in" class="primary" type="button" disabled>Войти через Google</button></div>
+        <p id="editor-auth-state" class="subtle" role="status"></p>
+      </section>
+    </main>
+  </div>
+  <div id="editor-content" hidden>
+<header>
+  <div><h1>Game Archive</h1><p class="subtle" id="environment">Пробный редактор каталога</p></div>
+  <div class="tools"><a class="catalog-home" href="/games/ru/catalog/">К каталогу</a><button type="button" id="editor-sign-out">Выйти</button><button type="button" id="new" class="primary">Добавить игру</button><button type="button" id="freeze">Создать предпросмотр</button></div>
+</header>
+<main>
+  <p id="message" role="status" aria-live="polite">Загрузка каталога…</p>
+  <div class="layout">
+    <aside class="panel stack">
+      <h2>Мои карточки</h2>
+      <label>Поиск<input id="filter" type="search" placeholder="Название или Game Archive ID"></label>
+      <label>Показывать<select id="view"><option value="open">Все карточки</option><option value="draft">Черновики</option><option value="hidden">Скрытые</option><option value="deleted">Корзина</option></select></label>
+      <p class="subtle" id="count"></p>
+      <div class="list" id="records" aria-label="Список игр"></div>
+      <div class="stack divider" id="history" hidden><h3>Ревизии предпросмотра</h3><div id="snapshots" class="snapshots"></div></div>
+    </aside>
+    <div class="stack">
+      <section class="panel stack" id="formPanel">
+        <form id="form" class="stack">
+          <div class="form-top"><h2 id="formTitle">Новая игра</h2><span id="gameId" class="badge"></span></div>
+          <label>Название<input id="title" required maxlength="180" autocomplete="off"></label>
+          <div class="row">
+            <label>Статус<select id="status"><option value="played">Играл</option><option value="passed">Пройдено</option><option value="original">Играл в оригинальную версию</option></select></label>
+            <label>Оценка<select id="rating"><option value="">Без оценки</option><option value="5">Великолепно</option><option value="4">Рекомендую</option><option value="3">Так себе</option><option value="1">Не рекомендую</option></select></label>
+          </div>
+          <div class="row">
+            <label>Моя платформа<input id="platform" maxlength="100" placeholder="Например, ПК"></label>
+            <label>Видимость<select id="visibility"><option value="draft">Черновик</option><option value="active">В каталоге</option><option value="hidden">Скрыта с сайта</option></select></label>
+          </div>
+          <div class="stack divider">
+            <h3>Привязка IGDB</h3>
+            <div class="igdb-search"><label>Найти карточку<input id="query" maxlength="160" placeholder="Название, ID или ссылка IGDB"></label><button type="button" id="search" class="mutedBtn">Найти</button></div>
+            <div id="candidates" class="candidates"></div>
+            <div class="binding-card" id="binding" hidden>
+              <figure id="bindingCoverFrame" hidden>
+                <button type="button" class="cover-trigger" id="bindingCoverButton"><img id="bindingCover" alt=""></button>
+                <figcaption class="subtle" id="demoCoverCaption" hidden>Демо-обложка</figcaption>
+              </figure>
+              <div class="stack">
+                <a id="igdbLink" target="_blank" rel="noopener noreferrer"></a>
+                <label>Что подтверждаю<select id="scope"><option value="">Выбери тип привязки</option><option value="WORK">Игру в целом</option><option value="EDITION">Конкретное издание</option></select></label>
+                <div><button type="button" id="unlink" class="mutedBtn">Снять привязку</button></div>
+              </div>
+            </div>
+          </div>
+          <label>Личное примечание<textarea id="privateNote" rows="3" maxlength="4000"></textarea><small>Видно в редакторе.</small></label>
+          <label>Текст на карточке<textarea id="publicNote" rows="3" maxlength="1600"></textarea><small>Виден посетителям после публикации.</small></label>
+          <div class="tools divider"><button type="submit" id="save" class="primary">Сохранить</button><button type="button" id="remove" class="danger" hidden>В корзину</button><button type="button" id="restore" hidden>Восстановить</button></div>
+        </form>
+      </section>
+      <section class="panel stack" id="preview" hidden aria-label="Предпросмотр ревизии">
+        <div class="form-top"><h2>Предпросмотр</h2><span id="previewCount" class="badge"></span></div>
+        <p class="subtle" id="previewInfo"></p>
+        <label>Найти карточку в ревизии<input id="previewFilter" type="search" placeholder="Название или Game Archive ID"></label>
+        <div class="preview-list" id="previewCards"></div>
+        <div><button type="button" id="download">Скачать ревизию для тестовой сборки</button></div>
+      </section>
+    </div>
+  </div>
+</main>
+<dialog id="coverDialog" aria-labelledby="coverDialogTitle">
+  <div class="cover-dialog-panel">
+    <div class="cover-dialog-tools">
+      <h2 id="coverDialogTitle"></h2>
+      <button type="button" id="closeCoverDialog" autofocus>Закрыть</button>
+    </div>
+    <img id="coverDialogImage" alt="">
+  </div>
+</dialog>
+<!-- PREVIEW_BRIDGE -->
+</div>
+<script id="editor-config" type="application/json">{"clientId":"312496776877-56rntpiqqo87vr4vuf8gc6dl1l9mnkda.apps.googleusercontent.com","deploymentId":"AKfycbyAkVKdbwYVMgw-ayjSn0SlgkD0LKyFDmW4UISk5uctLI4jDqkQe86aAXETvmqyzVWz"}</script>
+<script>(() => {
+  const key = "game-archive:editor-owner";
+  const maxDuration = 15 * 60 * 1000;
+  let expiryTimer;
+
+  function ownerSession() {
+    try {
+      const session = JSON.parse(sessionStorage.getItem(key));
+      const now = Date.now();
+      if (Number.isFinite(session?.expiresAt) && session.expiresAt > now &&
+          session.expiresAt <= now + maxDuration && typeof session.readOnly === "boolean") {
+        return session;
+      }
+    } catch {
+      // An unavailable or unreadable indicator leaves owner controls hidden.
+    }
+    return null;
+  }
+
+  window.gameArchiveOwner = {
+    remember(expiresAt, readOnly) {
+      try {
+        sessionStorage.setItem(key, JSON.stringify({
+          expiresAt: Math.min(expiresAt, Date.now() + maxDuration),
+          readOnly
+        }));
+      } catch {
+        // The editor can still work when tab storage is unavailable.
+      }
+    },
+    clear() {
+      try {
+        sessionStorage.removeItem(key);
+      } catch {
+        // There is no stored owner indicator to clear.
+      }
+    }
+  };
+
+  function showOwnerLinks() {
+    clearTimeout(expiryTimer);
+    const session = ownerSession();
+    for (const placeholder of document.querySelectorAll("template[data-owner-editor-action]")) {
+      const current = placeholder.nextElementSibling;
+      const inserted = current?.hasAttribute("data-owner-editor-link");
+      const canShow = session && (!session.readOnly || placeholder.dataset.ownerEditorAction === "read");
+      if (canShow && !inserted) placeholder.after(placeholder.content.cloneNode(true));
+      if (!canShow && inserted) current.remove();
+    }
+    if (session) expiryTimer = setTimeout(showOwnerLinks, session.expiresAt - Date.now());
+  }
+
+  showOwnerLinks();
+  addEventListener("pageshow", showOwnerLinks);
+  addEventListener("visibilitychange", showOwnerLinks);
+})();
+</script>
+<script>(() => {
+  const config = JSON.parse(document.getElementById("editor-config").textContent);
+  const login = document.getElementById("editor-login");
+  const signIn = document.getElementById("editor-sign-in");
+  const signOut = document.getElementById("editor-sign-out");
+  const form = document.getElementById("editor-content");
+  const feedback = document.getElementById("editor-auth-state");
+  const signals = window.gameArchiveOwner;
+  const scopes = [
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/script.external_request",
+    "https://www.googleapis.com/auth/userinfo.email"
+  ];
+  let bearer = "";
+  let expiresAt = 0;
+  let authorized;
+  const ready = new Promise(resolve => { authorized = resolve; });
+
+  function leave() {
+    bearer = "";
+    expiresAt = 0;
+    signals.clear();
+    location.reload();
+  }
+  signOut.addEventListener("click", leave);
+
+  async function run(operation, payload) {
+    if (!bearer || Date.now() >= expiresAt) throw new Error("Сеанс Google закончился.");
+    const response = await fetch(
+      `https://script.googleapis.com/v1/scripts/${config.deploymentId}:run`,
+      {
+        method: "POST",
+        headers: {Authorization: `Bearer ${bearer}`, "Content-Type": "application/json"},
+        body: JSON.stringify({function: "editorRequest", parameters: [operation, payload ?? null]}),
+        cache: "no-store",
+        credentials: "omit"
+      }
+    );
+    if (!response.ok) {
+      const error = new Error("Сервер не подтвердил доступ к редактору.");
+      error.sessionFailed = response.status === 401 || response.status === 403;
+      throw error;
+    }
+    const result = await response.json();
+    if (result.error) {
+      const execution = result.error.details?.find(detail =>
+        typeof detail.errorMessage === "string");
+      throw new Error(execution?.errorMessage || "Редактор не смог выполнить команду.");
+    }
+    if (result.done !== true || !result.response || !Object.hasOwn(result.response, "result")) {
+      throw new Error("Редактор не вернул результат команды.");
+    }
+    return result.response.result;
+  }
+
+  window.gameArchiveSiteEditor = async (operation, payload) => {
+    const records = await ready;
+    if (operation === "load") return records;
+    if (Date.now() >= expiresAt) {
+      leave();
+      return;
+    }
+    try {
+      return await run(operation, payload);
+    } catch (error) {
+      if (error.sessionFailed) leave();
+      throw error;
+    }
+  };
+
+  if (!config.clientId || !config.deploymentId) {
+    feedback.textContent = "Подключение Google для этой сборки ещё настраивается.";
+    return;
+  }
+
+  const sdk = document.createElement("script");
+  sdk.src = "https://accounts.google.com/gsi/client";
+  sdk.async = true;
+  sdk.onerror = () => { feedback.textContent = "Не удалось загрузить вход Google."; };
+  sdk.onload = () => {
+    const oauth = window.google.accounts.oauth2;
+    const client = oauth.initTokenClient({
+      client_id: config.clientId,
+      scope: scopes.join(" "),
+      include_granted_scopes: false,
+      error_callback: () => {
+        feedback.textContent = "Окно входа Google закрыто или заблокировано.";
+        signIn.disabled = false;
+      },
+      callback: async token => {
+        try {
+          if (token.error || !token.access_token || !oauth.hasGrantedAllScopes(token, ...scopes)) {
+            throw new Error("Google не подтвердил необходимые разрешения.");
+          }
+          bearer = token.access_token;
+          expiresAt = Date.now() + Number(token.expires_in) * 1000;
+          if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+            throw new Error("Не удалось открыть сеанс Google.");
+          }
+          const data = await run("load");
+          if (data?.working !== true || typeof data.readOnly !== "boolean" || !Array.isArray(data.records)) {
+            throw new Error("Рабочий режим редактора не подтверждён.");
+          }
+          signals.remember(expiresAt, data.readOnly);
+          form.hidden = false;
+          login.hidden = true;
+          authorized(data);
+        } catch {
+          bearer = "";
+          expiresAt = 0;
+          signals.clear();
+          feedback.textContent = "Доступ к рабочему редактору не подтверждён.";
+          signIn.disabled = false;
+        }
+      }
+    });
+    signIn.disabled = false;
+    signIn.addEventListener("click", () => {
+      signIn.disabled = true;
+      feedback.textContent = "Подтверждаю вход Google…";
+      client.requestAccessToken({prompt: ""});
+    });
+  };
+  document.head.append(sdk);
+})();
+</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const labels = {passed:"Пройдено",played:"Играл",original:"Играл в оригинальную версию"};
+const ratings = {1:"Не рекомендую",3:"Так себе",4:"Рекомендую",5:"Великолепно"};
+const visibilities = {active:"В каталоге",hidden:"Скрыта",draft:"Черновик",deleted:"В корзине"};
+let state = {records:[],previews:[]};
+let selected = null;
+let candidate = undefined;
+let platformEdited = false;
+let platformAuto = false;
+let activePreview = null;
+let busy = false;
+let pending = null;
+let remoteSearchSequence = 0;
+
+function bridge(operation, data) {
+  if (typeof window.gameArchiveSiteEditor === "function") return window.gameArchiveSiteEditor(operation, data);
+  if (typeof window.archiveDemo === "function") return Promise.resolve().then(() => window.archiveDemo(operation, data));
+  return new Promise((resolve, reject) => google.script.run
+    .withSuccessHandler(resolve).withFailureHandler(reject).editorRequest(operation, data));
+}
+function notify(message, error=false) {
+  el("message").textContent = message;
+  el("message").dataset.error = String(error);
+}
+function folded(value) { return String(value ?? "").trim().toLocaleLowerCase("ru"); }
+function child(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function requestId() { return crypto.randomUUID(); }
+function refreshActions() {
+  const deleted = selected?.visibility === "deleted";
+  const readOnly = state.readOnly === true;
+  for (const id of ["title","status","rating","visibility","platform","privateNote","publicNote","query","scope","search","unlink","save"]) el(id).disabled = busy || deleted || readOnly;
+  for (const id of ["restore","remove","new","freeze"]) el(id).disabled = busy || readOnly;
+  el("save").hidden = !!deleted;
+  el("remove").hidden = !selected || deleted;
+  el("restore").hidden = !deleted;
+}
+function renderList() {
+  const mode = el("view").value;
+  const query = folded(el("filter").value);
+  const records = state.records.filter(r => (mode === "open" ? r.visibility !== "deleted" : r.visibility === mode) &&
+    (folded(r.title).includes(query) || r.id.includes(query) || (query && String(r.igdb?.id) === query)));
+  records.sort((a,b) => b.version-a.version || a.title.localeCompare(b.title,"ru"));
+  el("records").replaceChildren();
+  el("count").textContent = records.length > 70 ? `Найдено ${records.length} · показано 70. Уточни поиск.` : `Найдено ${records.length}`;
+  for (const record of records.slice(0,70)) {
+    const button = child("button", "", "record");
+    button.type = "button";
+    button.setAttribute("aria-current", String(selected?.id === record.id));
+    button.append(child("strong",record.title),child("span",visibilities[record.visibility] + " · " + labels[record.status]));
+    button.addEventListener("click", () => {
+      if (busy) return;
+      openRecord(record);
+      if (innerWidth <= 700) el("formPanel").scrollIntoView({block:"start",behavior:"smooth"});
+    });
+    el("records").append(button);
+  }
+  if (!records.length) el("records").append(child("p","Карточек нет","subtle empty"));
+}
+function coverSource(game, size) {
+  const cover = game?.cover;
+  if (!/^[a-z0-9]+$/i.test(cover || "")) return "";
+  return window.archiveDemoCover?.(cover)
+    || "https://images.igdb.com/igdb/image/upload/t_cover_" + size + "/" + cover + ".jpg";
+}
+function enableCoverPreview(button, image, game, name) {
+  button.setAttribute("aria-haspopup","dialog");
+  button.setAttribute("aria-label","Увеличить обложку «" + name + "»");
+  button.onclick = () => {
+    const dialog = el("coverDialog");
+    const enlarged = el("coverDialogImage");
+    const source = coverSource(game,"big_2x");
+    const fallback = image.src;
+    enlarged.onerror = source === fallback ? null : () => {
+      enlarged.onerror = null;
+      enlarged.src = fallback;
+    };
+    el("coverDialogTitle").textContent = name;
+    enlarged.alt = "Обложка «" + name + "»";
+    enlarged.src = source;
+    button.focus({preventScroll:true});
+    dialog.showModal();
+  };
+}
+function defaultPlatform(game) {
+  const field = el("platform");
+  if (platformEdited || (selected && (!selected.isNew || selected.visibility !== "draft")) ||
+      (!platformAuto && field.value.trim())) return;
+  platformAuto = game?.hasPC === true;
+  field.value = platformAuto ? "ПК" : "";
+}
+function binding(visible = candidate === undefined ? selected?.igdb : candidate, preserveScope = false) {
+  el("binding").hidden = !visible;
+  const image = el("bindingCover");
+  const source = coverSource(visible,"big");
+  const sameSource = image.getAttribute("src") === source;
+  el("bindingCoverFrame").hidden = !source || (sameSource && image.complete && !image.naturalWidth);
+  el("demoCoverCaption").hidden = !source.startsWith("data:");
+  if (!source) image.removeAttribute("src");
+  if (!visible) return;
+  if (source) {
+    const name = visible.name || selected?.title || el("title").value;
+    image.alt = "Обложка «" + name + "»";
+    enableCoverPreview(el("bindingCoverButton"),image,visible,name);
+    if (!sameSource) image.src = source;
+  }
+  const id = visible.id;
+  const slug = /^[a-z0-9-]+$/i.test(visible.slug || "") ? visible.slug : null;
+  el("igdbLink").href = slug ? "https://www.igdb.com/games/" + slug
+    : "https://www.igdb.com/search?type=1&q=" + encodeURIComponent(visible.name || selected?.title || String(id));
+  el("igdbLink").textContent = (visible.name || "IGDB") + " · " + id + (visible.year ? " · " + visible.year : "");
+  if (!preserveScope) el("scope").value = visible.scope || "";
+}
+async function loadDraftCover(record) {
+  const saved = record?.igdb;
+  if (!record?.isNew || !saved || Object.hasOwn(saved,"cover")) return;
+  try {
+    const games = await bridge("search",saved.id);
+    const game = games.find(item => item.id === saved.id);
+    if (game && selected === record && candidate === undefined) binding({...game,scope:saved.scope},true);
+  } catch {
+    // The form stays usable when IGDB is unavailable.
+  }
+}
+function openRecord(record) {
+  selected = record;
+  candidate = undefined;
+  platformEdited = false;
+  platformAuto = false;
+  remoteSearchSequence++;
+  el("candidates").replaceChildren();
+  el("formTitle").textContent = record ? record.title : "Новая игра";
+  el("gameId").textContent = record?.id || "";
+  el("title").value = record?.title || "";
+  el("status").value = record?.status || "played";
+  el("rating").value = record?.rating ?? "";
+  el("visibility").querySelector('[value="draft"]').disabled = !!record && !record.isNew;
+  el("visibility").value = record?.visibility === "deleted" ? record.restoreVisibility || "active" : record?.visibility || "draft";
+  el("platform").value = record?.platform || "";
+  el("privateNote").value = record?.privateNote || "";
+  el("publicNote").value = record?.publicNote || "";
+  el("query").value = "";
+  binding();
+  loadDraftCover(record);
+  refreshActions();
+  renderList();
+}
+function renderHistory() {
+  el("history").hidden = state.previews.length === 0;
+  el("snapshots").replaceChildren();
+  for (const revision of state.previews.slice(0,8)) {
+    const stamp = new Intl.DateTimeFormat("ru", {dateStyle:"short",timeStyle:"medium",timeZone:"Europe/Moscow"}).format(new Date(revision.when));
+    const button = child("button",stamp + " МСК · " + revision.id.slice(0,8),"mutedBtn");
+    button.type = "button";
+    button.addEventListener("click", async () => {
+      try { renderPreview(await bridge("snapshot",revision.id)); }
+      catch (error) { notify(error.message || String(error),true); }
+    });
+    el("snapshots").append(button);
+  }
+}
+function renderPreviewCards() {
+  const query = folded(el("previewFilter").value);
+  const changed = new Set(activePreview.snapshot.changes.map(record => record.id));
+  const visible = activePreview.cards.filter(card => folded(card.title).includes(query) || card.id.includes(query));
+  visible.sort((a,b) => Number(changed.has(b.id))-Number(changed.has(a.id)) || a.title.localeCompare(b.title,"ru"));
+  el("previewCards").replaceChildren();
+  for (const card of visible.slice(0,40)) {
+    const article = child("article","","preview-card");
+    article.append(child("h3",card.title),
+      child("p",[labels[card.status],ratings[card.rating] || "Без оценки",card.platform].filter(Boolean).join(" · "),"subtle"));
+    if (card.publicNote) article.append(child("p",card.publicNote));
+    article.append(child("p", card.id + (card.igdb ? " · " + card.igdb.scope + " " + card.igdb.id : ""),"subtle"));
+    el("previewCards").append(article);
+  }
+  if (!visible.length) el("previewCards").append(child("p","В этой ревизии карточка не найдена.","subtle"));
+}
+function renderPreview(preview) {
+  activePreview = preview;
+  el("preview").hidden = false;
+  el("previewFilter").value = "";
+  el("previewCount").textContent = `${preview.cards.length} карточек`;
+  el("previewInfo").textContent = "Ревизия " + preview.snapshot.revision.slice(0,8) + " · правки после фиксации появятся в следующем предпросмотре.";
+  renderPreviewCards();
+  el("preview").scrollIntoView({block:"start",behavior:"smooth"});
+}
+async function change(action, fields) {
+  if (busy || state.readOnly) return;
+  const payload = action === "preview" ? {action} : {action,id:selected?.id || null,version:selected?.version || 0,
+    ...(selected?.sourceToken ? {sourceToken:selected.sourceToken} : {}),...(fields ? {fields} : {})};
+  const fingerprint = JSON.stringify(payload);
+  if (!pending || pending.fingerprint !== fingerprint) pending = {fingerprint,id:requestId()};
+  busy = true;
+  refreshActions();
+  try {
+    const result = await bridge("change", {...payload,requestId:pending.id});
+    pending = null;
+    state = result.state;
+    renderHistory();
+    if (result.record) openRecord(result.record);
+    if (result.preview) renderPreview(result.preview);
+    notify({save:"Правки сохранены.",delete:"Карточка в корзине.",restore:"Карточка восстановлена.",preview:"Ревизия зафиксирована для предпросмотра."}[action]);
+  } catch (error) { notify(error.message || String(error),true); }
+  finally { busy = false; refreshActions(); renderList(); }
+}
+async function findIgdb() {
+  const query = el("query").value.trim() || el("title").value.trim();
+  if (!query) { notify("Введи название или ссылку IGDB.",true); return; }
+  const seq = ++remoteSearchSequence;
+  el("candidates").replaceChildren(child("p","Ищу в IGDB…","subtle"));
+  try {
+    const games = await bridge("search",query);
+    if (seq !== remoteSearchSequence) return;
+    el("candidates").replaceChildren();
+    for (const game of games) {
+      const article = child("article","");
+      const source = coverSource(game,"small");
+      if (source) {
+        const image = document.createElement("img");
+        image.alt = "";
+        const zoom = child("button","","cover-trigger");
+        zoom.type = "button";
+        zoom.append(image);
+        enableCoverPreview(zoom,image,game,game.name);
+        image.addEventListener("error",() => zoom.remove(),{once:true});
+        image.src = source;
+        article.append(zoom);
+      }
+      const copy = child("div","","candidate-copy");
+      const button = child("button",game.name + (game.year ? " · " + game.year : "") + " · " + game.id);
+      button.type = "button";
+      button.addEventListener("click",() => {
+        candidate = {...game,scope:game.versionParent ? "EDITION" : ""};
+        if (!el("title").value.trim()) el("title").value = game.name;
+        defaultPlatform(game);
+        binding();
+        el("scope").focus();
+        notify("Выбрана карточка IGDB " + game.id + ".");
+      });
+      copy.append(button,child("p",[game.type,game.versionParent ? "Родительский выпуск: " + game.versionParent : "",(game.platforms || []).join(", ")].filter(Boolean).join(" · "),"candidate-meta"));
+      if (/^[a-z0-9-]+$/i.test(game.slug || "")) {
+        const link = child("a","Карточка IGDB");
+        link.href = "https://www.igdb.com/games/" + game.slug;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        copy.append(link);
+      }
+      article.append(copy);
+      el("candidates").append(article);
+    }
+    if (!games.length) el("candidates").append(child("p","Совпадений нет. Можно сохранить черновик.","subtle"));
+  } catch (error) {
+    if (seq !== remoteSearchSequence) return;
+    el("candidates").replaceChildren();
+    notify(error.message || String(error),true);
+  }
+}
+el("filter").addEventListener("input",renderList);
+el("view").addEventListener("change",renderList);
+el("new").addEventListener("click",() => { openRecord(null); el("title").focus(); });
+el("freeze").addEventListener("click",() => change("preview"));
+el("remove").addEventListener("click",() => { if (confirm("Переместить карточку в корзину?")) change("delete"); });
+el("restore").addEventListener("click",() => change("restore"));
+el("search").addEventListener("click",findIgdb);
+el("query").addEventListener("keydown",event => { if (event.key === "Enter") { event.preventDefault(); findIgdb(); } });
+el("bindingCover").addEventListener("error",() => { el("bindingCoverFrame").hidden = true; });
+el("closeCoverDialog").addEventListener("click",() => el("coverDialog").close());
+el("coverDialog").addEventListener("click",({target,currentTarget}) => {
+  if (target === currentTarget) currentTarget.close();
+});
+el("platform").addEventListener("input",() => { platformEdited = true; platformAuto = false; });
+el("unlink").addEventListener("click",() => {
+  candidate = null;
+  defaultPlatform(null);
+  binding();
+  notify("Привязка будет снята при сохранении.");
+});
+el("form").addEventListener("submit",event => {
+  event.preventDefault();
+  const fields = Object.fromEntries(["title","status","visibility","platform","privateNote","publicNote"].map(id => [id,el(id).value]));
+  fields.rating = el("rating").value ? Number(el("rating").value) : null;
+  const current = candidate === undefined ? selected?.igdb : candidate;
+  if (current && !el("scope").value) { notify("Выбери, подтверждаешь игру или конкретное издание.",true); el("scope").focus(); return; }
+  if (current) fields.igdb = {id:current.id,scope:el("scope").value};
+  else if (candidate === null) fields.igdb = null;
+  change("save",fields);
+});
+el("previewFilter").addEventListener("input",renderPreviewCards);
+el("download").addEventListener("click",() => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(activePreview.snapshot,null,2)],{type:"application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "game-archive-" + activePreview.snapshot.revision.slice(0,8) + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+if (window.archiveDemo) el("environment").textContent = "Демонстрация на примерах · данные хранятся в этом браузере";
+refreshActions();
+bridge("load").then(result => {
+  state = result;
+  if (result.readOnly) el("environment").textContent = "Основной каталог · только чтение";
+  else if (result.working) el("environment").textContent = "Рабочий редактор каталога";
+  refreshActions();
+  renderList();
+  renderHistory();
+  if (window.gameArchiveSiteEditor) {
+    const gameId = new URLSearchParams(location.search).get("game");
+    const game = gameId && state.records.find(record => record.id === gameId);
+    if (game) openRecord(game);
+  }
+  notify("");
+}).catch(error => notify(error.message || String(error),true));
+</script>
+</body>
+</html>
