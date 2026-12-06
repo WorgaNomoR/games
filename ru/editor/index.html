@@ -101,8 +101,17 @@ select{appearance:none;padding-right:34px;background-image:url("data:image/svg+x
         <div class="form-top"><h2>Предпросмотр</h2><span id="previewCount" class="badge"></span></div>
         <p class="subtle" id="previewInfo"></p>
         <label>Найти карточку в ревизии<input id="previewFilter" type="search" placeholder="Название или Game Archive ID"></label>
+        <details id="reviewPanel" hidden>
+          <summary>Отличия от исходного каталога</summary>
+          <div class="stack" id="reviewChanges"></div>
+        </details>
         <div class="preview-list" id="previewCards"></div>
-        <div><button type="button" id="download">Скачать ревизию для тестовой сборки</button></div>
+        <div class="tools">
+          <button type="button" id="publish" class="primary" hidden>Подтвердить публикацию ревизии</button>
+          <button type="button" id="publicationStatus" hidden>Проверить публикацию</button>
+          <a id="publicationLink" class="mutedBtn" hidden>Открыть опубликованный сайт</a>
+          <button type="button" id="download">Скачать ревизию для тестовой сборки</button>
+        </div>
       </section>
     </div>
   </div>
@@ -485,10 +494,52 @@ function renderPreviewCards() {
   }
   if (!visible.length) el("previewCards").append(child("p","В этой ревизии карточка не найдена.","subtle"));
 }
+function renderReview(review) {
+  const panel = el("reviewPanel");
+  panel.hidden = !Array.isArray(review);
+  const changes = el("reviewChanges");
+  changes.replaceChildren();
+  if (panel.hidden) return;
+  if (!review.length) {
+    changes.append(child("p","В этой ревизии нет изменений.","subtle"));
+    return;
+  }
+  const names = {title:"Название",status:"Статус",rating:"Оценка",platform:"Платформа",
+    publicNote:"Текст на карточке",igdb:"IGDB"};
+  const display = (field,value) => {
+    if (value === null || value === "") return "—";
+    if (field === "status") return labels[value];
+    if (field === "rating") return ratings[value];
+    if (field === "igdb") return value.scope + " " + value.id;
+    return value;
+  };
+  for (const change of review) {
+    const article = child("article","","preview-card");
+    article.append(child("h3",change.title), child("p",change.id,"subtle"));
+    const list = child("ul","");
+    if (change.beforeVisibility !== change.visibility) {
+      const before = visibilities[change.beforeVisibility] || "Нет в источнике";
+      list.append(child("li","Видимость: " + before + " → " + visibilities[change.visibility]));
+    }
+    for (const {field,before,after} of change.fields) {
+      const next = display(field,after);
+      const value = field === "publicNote" ? next : display(field,before) + " → " + next;
+      list.append(child("li",names[field] + ": " + value));
+    }
+    if (change.noteChanged) list.append(child("li","Изменено личное примечание."));
+    article.append(list);
+    changes.append(article);
+  }
+}
 function renderPreview(preview) {
   activePreview = preview;
+  renderReview(preview.review);
   el("preview").hidden = false;
   el("previewFilter").value = "";
+  el("publish").hidden = !state.publicationAllowed || !preview.review?.length;
+  el("publish").disabled = false;
+  el("publicationStatus").hidden = !state.publicationAllowed;
+  el("publicationLink").hidden = true;
   el("previewCount").textContent = `${preview.cards.length} карточек`;
   el("previewInfo").textContent = "Ревизия " + preview.snapshot.revision.slice(0,8) + " · правки после фиксации появятся в следующем предпросмотре.";
   renderPreviewCards();
@@ -596,6 +647,47 @@ el("form").addEventListener("submit",event => {
   change("save",fields);
 });
 el("previewFilter").addEventListener("input",renderPreviewCards);
+function showPublicationStatus(result) {
+  if (result.revision !== activePreview?.snapshot.revision) return;
+  if (result.status === "applied") {
+    el("publish").disabled = true;
+    notify("Ревизия применена. Ожидается обновление сайта.");
+  } else if (result.status === "published") {
+    el("publish").disabled = true;
+    const link = el("publicationLink");
+    link.href = "https://worganomor.github.io/games/ru/";
+    link.hidden = false;
+    notify("Опубликованная версия подтверждена.");
+  } else {
+    notify("Для этой ревизии ещё нет записи о применении.");
+  }
+}
+
+el("publish").addEventListener("click", async () => {
+  const revision = activePreview?.snapshot.revision;
+  if (!revision || !state.publicationAllowed || el("publish").disabled) return;
+  if (!confirm("Подтвердить публикацию ревизии " + revision.slice(0,8) + "?")) return;
+  el("publish").disabled = true;
+  try {
+    showPublicationStatus(await bridge("confirmPublication",revision));
+  } catch (error) {
+    notify(error.message || "Не удалось запросить публикацию.",true);
+    if (activePreview?.snapshot.revision === revision) el("publish").disabled = false;
+  }
+});
+el("publicationStatus").addEventListener("click", async () => {
+  const revision = activePreview?.snapshot.revision;
+  if (!revision || !state.publicationAllowed) return;
+  const button = el("publicationStatus");
+  button.disabled = true;
+  try {
+    showPublicationStatus(await bridge("publicationStatus",revision));
+  } catch (error) {
+    notify(error.message || "Не удалось проверить публикацию.",true);
+  } finally {
+    button.disabled = false;
+  }
+});
 el("download").addEventListener("click",() => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(activePreview.snapshot,null,2)],{type:"application/json"}));
   const link = document.createElement("a");
