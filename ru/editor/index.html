@@ -537,11 +537,17 @@ function renderPreview(preview) {
   el("preview").hidden = false;
   el("previewFilter").value = "";
   el("publish").hidden = !state.publicationAllowed || !preview.review?.length;
-  el("publish").disabled = false;
+  const releasable = state.personalFields ? ["status","rating","publicNote"] : ["publicNote"];
+  const blocked = preview.review?.some(change => change.beforeVisibility !== "active" ||
+    change.visibility !== "active" || change.noteChanged || change.fields.some(({field})=>!releasable.includes(field)));
+  el("publish").disabled = Boolean(blocked);
   el("publicationStatus").hidden = !state.publicationAllowed;
   el("publicationLink").hidden = true;
   el("previewCount").textContent = `${preview.cards.length} карточек`;
   el("previewInfo").textContent = "Ревизия " + preview.snapshot.revision.slice(0,8) + " · правки после фиксации появятся в следующем предпросмотре.";
+  if (state.publicationAllowed && blocked) {
+    el("previewInfo").textContent += " Для части правок публикация пока недоступна.";
+  }
   renderPreviewCards();
   el("preview").scrollIntoView({block:"start",behavior:"smooth"});
 }
