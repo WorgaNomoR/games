@@ -539,8 +539,9 @@ function renderPreview(preview) {
   el("publish").hidden = !state.publicationAllowed || !preview.review?.length;
   const releasable = state.personalFields ? ["status","rating","publicNote"] : ["publicNote"];
   if (state.details) releasable.push("platform");
-  const blocked = preview.review?.some(change => change.beforeVisibility !== "active" ||
-    change.visibility !== "active" || (change.noteChanged && !state.details) ||
+  if (state.structure) releasable.push("title","igdb");
+  const blocked = preview.review?.some(change => (!state.structure && (change.beforeVisibility !== "active" ||
+    change.visibility !== "active")) || (change.noteChanged && !state.details) ||
     change.fields.some(({field})=>!releasable.includes(field)));
   const privateOnly = Boolean(preview.review?.length && preview.review.every(change =>
     change.noteChanged && !change.fields.length && change.beforeVisibility === change.visibility));
