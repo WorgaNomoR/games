@@ -538,8 +538,14 @@ function renderPreview(preview) {
   el("previewFilter").value = "";
   el("publish").hidden = !state.publicationAllowed || !preview.review?.length;
   const releasable = state.personalFields ? ["status","rating","publicNote"] : ["publicNote"];
+  if (state.details) releasable.push("platform");
   const blocked = preview.review?.some(change => change.beforeVisibility !== "active" ||
-    change.visibility !== "active" || change.noteChanged || change.fields.some(({field})=>!releasable.includes(field)));
+    change.visibility !== "active" || (change.noteChanged && !state.details) ||
+    change.fields.some(({field})=>!releasable.includes(field)));
+  const privateOnly = Boolean(preview.review?.length && preview.review.every(change =>
+    change.noteChanged && !change.fields.length && change.beforeVisibility === change.visibility));
+  el("publish").textContent = privateOnly && state.details
+    ? "Подтвердить личные примечания" : "Подтвердить публикацию ревизии";
   el("publish").disabled = Boolean(blocked);
   el("publicationStatus").hidden = !state.publicationAllowed;
   el("publicationLink").hidden = true;
@@ -655,7 +661,11 @@ el("form").addEventListener("submit",event => {
 el("previewFilter").addEventListener("input",renderPreviewCards);
 function showPublicationStatus(result) {
   if (result.revision !== activePreview?.snapshot.revision) return;
-  if (result.status === "applied") {
+  if (result.status === "private-saved") {
+    el("publish").disabled = true;
+    el("publicationLink").hidden = true;
+    notify("Личные примечания сохранены в каталоге.");
+  } else if (result.status === "applied") {
     el("publish").disabled = true;
     notify("Ревизия применена. Ожидается обновление сайта.");
   } else if (result.status === "published") {
@@ -672,7 +682,7 @@ function showPublicationStatus(result) {
 el("publish").addEventListener("click", async () => {
   const revision = activePreview?.snapshot.revision;
   if (!revision || !state.publicationAllowed || el("publish").disabled) return;
-  if (!confirm("Подтвердить публикацию ревизии " + revision.slice(0,8) + "?")) return;
+  if (!confirm(el("publish").textContent + " · " + revision.slice(0,8) + "?")) return;
   el("publish").disabled = true;
   try {
     showPublicationStatus(await bridge("confirmPublication",revision));
